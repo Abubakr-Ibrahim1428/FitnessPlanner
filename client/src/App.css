@@ -19,6 +19,13 @@
   font-family: "Space Mono", var(--mono);
 }
 
+.topbar,
+.topbar *,
+.sidebar,
+.sidebar * {
+  font-family: "Space Mono", var(--mono);
+}
+
 .topbar h1,
 .topbar .date,
 .topbar .today,
@@ -342,6 +349,10 @@ input:focus {
 .workout-card-grid {
   grid-template-columns: repeat(auto-fit, minmax(260px, 360px));
   gap: 16px;
+}
+
+.history-list {
+  margin-top: 20px;
 }
 
 .workout-item {

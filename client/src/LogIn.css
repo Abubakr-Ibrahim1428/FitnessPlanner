@@ -1,9 +1,20 @@
 .login-container {
+  box-sizing: border-box;
   max-width: 420px;
-  padding: 24px;
+  width: min(100%, 420px);
+  padding: 28px;
   margin: 0 auto;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--bg);
+  box-shadow: 9px 9px 18px var(--shadow-dark), -9px -9px 18px var(--shadow-light);
+  animation: content-enter 0.5s ease both;
+}
+
+.login-container h2 {
+  margin-top: 0;
+  margin-bottom: 20px;
+  color: var(--text-h);
 }
 
 .login-container form {
@@ -17,19 +28,55 @@
   text-align: left;
 }
 
+.form-group label {
+  color: var(--text-h);
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .login-container form button,
 .login-container > button,
 .signup-container form button,
 .signup-container > button {
   padding: 9px 12px;
   border: 0;
-  border-radius: 4px;
-  color: #000;
+  border-radius: 12px;
+  color: white;
   background: var(--accent);
   cursor: pointer;
+  box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.login-container form button:hover,
+.login-container > button:hover,
+.signup-container form button:hover,
+.signup-container > button:hover {
+  transform: translateY(-2px);
+}
+
+.login-container form button:active,
+.login-container > button:active,
+.signup-container form button:active,
+.signup-container > button:active {
+  transform: translateY(0);
+  box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
+}
+
+.login-container form button:disabled,
+.signup-container form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
 }
 
 .login-container > button,
 .signup-container > button {
   margin-top: 16px;
+}
+
+.login-container [role="alert"],
+.signup-container [role="alert"] {
+  margin-top: 16px;
+  color: #c33;
+  font-size: 14px;
 }

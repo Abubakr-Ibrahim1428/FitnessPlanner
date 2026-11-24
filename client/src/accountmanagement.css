@@ -1,13 +1,29 @@
 .account-management {
+  box-sizing: border-box;
   max-width: 560px;
-  padding: 24px;
+  width: min(100%, 560px);
+  padding: 28px;
   margin: 0 auto;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--bg);
+  box-shadow: 9px 9px 18px var(--shadow-dark), -9px -9px 18px var(--shadow-light);
+  animation: content-enter 0.5s ease both;
+}
+
+.account-management h2 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  color: var(--text-h);
+}
+
+.account-management > p {
+  color: var(--text);
 }
 
 .account-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 20px;
 }
@@ -15,10 +31,21 @@
 .account-actions button {
   padding: 9px 12px;
   border: 0;
-  border-radius: 4px;
-  color: #000;
+  border-radius: 12px;
+  color: white;
   background: var(--accent);
   cursor: pointer;
+  box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.account-actions button:hover {
+  transform: translateY(-2px);
+}
+
+.account-actions button:active {
+  transform: translateY(0);
+  box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
 }
 
 .account-actions .danger-button {

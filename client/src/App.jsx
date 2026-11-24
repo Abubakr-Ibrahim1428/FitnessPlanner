@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import Settings from "./settings.jsx";
 import LogIn from "./LogIn.jsx";
@@ -148,7 +148,48 @@ function App() {
     }
   }
 
+  async function saveCompletedProgram(program) {
+    if (!session) {
+      setDataError("Kirjaudu sisään tallentaaksesi treenin historiaan.");
+      setActivePage("LogIn");
+      return;
+    }
+
+    const performedOn = new Date().toISOString().slice(0, 10);
+    const durationMin = Math.max(
+      1,
+      Math.ceil(
+        (program.movements.length * MOVEMENT_SECONDS +
+          Math.max(0, program.movements.length - 1) * REST_SECONDS) /
+          60,
+      ),
+    );
+
+    try {
+      const { id } = await createWorkout(session.token, {
+        name: program.name,
+        performedOn,
+        durationMin,
+        completed: true,
+      });
+      setWorkouts((current) => [
+        ...current,
+        {
+          id,
+          name: program.name,
+          exercises: program.movements.length,
+          duration_min: durationMin,
+          performed_on: performedOn,
+          completed: true,
+        },
+      ]);
+    } catch (err) {
+      setDataError(err.message);
+    }
+  }
+
   const completed = workouts.filter((workout) => workout.completed).length;
+  const completedHistory = workouts.filter((workout) => workout.completed);
 
   function handleLoggedIn(data) {
     localStorage.setItem("fitnessPlannerToken", data.token);
@@ -201,7 +242,7 @@ function App() {
           </button>
         </p>
 
-        {["Koti", "Treenit", "Edistyminen", "Tili", "Asetukset"].map((page) => (
+        {["Koti", "Treenit", "Historia", "Tili", "Asetukset"].map((page) => (
           <button
             key={page}
             className={`nav-button ${
@@ -213,7 +254,7 @@ function App() {
           >
             {page === "Koti"}
             {page === "Treenit"}
-            {page === "Edistyminen"}
+            {page === "Historia"}
             <span>{page}</span>
           </button>
         ))}
@@ -334,6 +375,7 @@ function App() {
                 key={activeProgram.id}
                 program={activeProgram}
                 onClose={() => setActiveProgram(null)}
+                onComplete={saveCompletedProgram}
               />
             )}
 
@@ -362,7 +404,13 @@ function App() {
                     </ul>
                     <button
                       className="primary-button"
-                      onClick={() => setActiveProgram(program)}
+                      onClick={() => {
+                        if (!session) {
+                          setActivePage("LogIn");
+                          return;
+                        }
+                        setActiveProgram(program);
+                      }}
                     >
                       Aloita treeni
                     </button>
@@ -397,7 +445,7 @@ function App() {
           </>
         )}
 
-        {activePage === "Edistyminen" && (
+        {activePage === "Historia" && (
           <section className="section-card">
             <h2>Oma edistyminen</h2>
             <p className="description">
@@ -423,6 +471,34 @@ function App() {
             <p>
               Olet suorittanut {completed} / {workouts.length} treeniä.
             </p>
+            <div className="workout-list workout-card-grid history-list">
+              {completedHistory.length === 0 ? (
+                <p className="description">Suoritettuja treenejä ei vielä ole.</p>
+              ) : (
+                completedHistory.map((workout) => (
+                  <div className="workout-item" key={workout.id}>
+                    <div className="workout-info">
+                      <h3>{workout.name}</h3>
+                      <p>
+                        {workout.exercises} liikettä · {workout.duration_min} min
+                      </p>
+                      {workout.performed_on && (
+                        <p>
+                          Suoritettu: {String(workout.performed_on).slice(0, 10)}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      className="done-button completed"
+                      type="button"
+                      disabled
+                    >
+                      Valmis
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
           </section>
         )}
       </main>
@@ -430,13 +506,21 @@ function App() {
   );
 }
 
-function WorkoutTimer({ program, onClose }) {
+function WorkoutTimer({ program, onClose, onComplete }) {
   const [movementIndex, setMovementIndex] = useState(0);
   const [phase, setPhase] = useState("exercise");
   const [secondsRemaining, setSecondsRemaining] = useState(MOVEMENT_SECONDS);
   const [isRunning, setIsRunning] = useState(true);
   const [isComplete, setIsComplete] = useState(false);
+  const completionSavedRef = useRef(false);
   const movement = program.movements[movementIndex];
+
+  useEffect(() => {
+    if (isComplete && !completionSavedRef.current) {
+      completionSavedRef.current = true;
+      onComplete(program);
+    }
+  }, [isComplete, onComplete, program]);
 
   useEffect(() => {
     if (!isRunning || isComplete) return undefined;
@@ -484,6 +568,7 @@ function WorkoutTimer({ program, onClose }) {
   }
 
   function restart() {
+    completionSavedRef.current = false;
     setMovementIndex(0);
     setPhase("exercise");
     setSecondsRemaining(MOVEMENT_SECONDS);

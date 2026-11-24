@@ -15,7 +15,7 @@
 
   --sans: "Cormorant Garamond", Georgia, serif;
   --heading: "Cormorant Garamond", Georgia, serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --mono: "Space Mono", ui-monospace, Consolas, monospace;
 
   font: 18px/145% var(--sans);
   letter-spacing: 0.18px;
