@@ -64,3 +64,7 @@ CREATE TABLE goals (
   achieved_at TIMESTAMP NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+
+
+//step by step how to set this up in azure:

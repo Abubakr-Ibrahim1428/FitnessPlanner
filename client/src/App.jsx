@@ -11,6 +11,12 @@ import {
   removeWorkout,
   updateWorkout,
 } from "../services/workoutService";
+import {
+  createGoal,
+  getGoals,
+  removeGoal,
+  updateGoal,
+} from "../services/goalsService";
 
 const workoutPrograms = [
   {
@@ -37,6 +43,12 @@ const workoutPrograms = [
     focus: "Vatsa ja keskivartalon hallinta",
     movements: ["Lankku", "Polkupyörävatsat", "Dead bug", "Sivulankku", "Vuorikiipeilijä"],
   },
+];
+
+const goalPresets = [
+  { type: "workouts_per_week", label: "Treeniä viikossa", unit: "treeniä / viikko" },
+  { type: "weight", label: "Tavoitepaino", unit: "kg" },
+  { type: "lift", label: "Nostotavoite", unit: "kg" },
 ];
 
 const MOVEMENT_SECONDS = 40;
@@ -68,10 +80,16 @@ function App() {
   });
   const [accountError, setAccountError] = useState("");
   const [workouts, setWorkouts] = useState([]);
+  const [goals, setGoals] = useState([]);
   const [dataError, setDataError] = useState("");
   const [activeProgram, setActiveProgram] = useState(null);
 
   const [newWorkout, setNewWorkout] = useState("");
+  const [newGoal, setNewGoal] = useState({
+    type: goalPresets[0].type,
+    targetValue: "",
+    targetDate: "",
+  });
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -90,6 +108,13 @@ function App() {
     getWorkouts(session.token)
       .then((data) => {
         if (active) setWorkouts(data);
+      })
+      .catch((err) => {
+        if (active) setDataError(err.message);
+      });
+    getGoals(session.token)
+      .then((data) => {
+        if (active) setGoals(data);
       })
       .catch((err) => {
         if (active) setDataError(err.message);
@@ -143,6 +168,60 @@ function App() {
     try {
       await removeWorkout(session.token, id);
       setWorkouts((current) => current.filter((workout) => workout.id !== id));
+    } catch (err) {
+      setDataError(err.message);
+    }
+  }
+
+  async function addGoal(e) {
+    e.preventDefault();
+    if (!session) {
+      setActivePage("LogIn");
+      return;
+    }
+
+    try {
+      const { id } = await createGoal(session.token, {
+        type: newGoal.type,
+        targetValue: Number(newGoal.targetValue),
+        targetDate: newGoal.targetDate || null,
+      });
+      setGoals((current) => [
+        ...current,
+        {
+          id,
+          type: newGoal.type,
+          target_value: Number(newGoal.targetValue),
+          target_date: newGoal.targetDate || null,
+          achieved_at: null,
+        },
+      ]);
+      setNewGoal((current) => ({ ...current, targetValue: "", targetDate: "" }));
+    } catch (err) {
+      setDataError(err.message);
+    }
+  }
+
+  async function toggleGoal(goal) {
+    const achieved = !goal.achieved_at;
+    try {
+      await updateGoal(session.token, goal.id, { achieved });
+      setGoals((current) =>
+        current.map((item) =>
+          item.id === goal.id
+            ? { ...item, achieved_at: achieved ? new Date().toISOString() : null }
+            : item
+        )
+      );
+    } catch (err) {
+      setDataError(err.message);
+    }
+  }
+
+  async function deleteGoal(id) {
+    try {
+      await removeGoal(session.token, id);
+      setGoals((current) => current.filter((goal) => goal.id !== id));
     } catch (err) {
       setDataError(err.message);
     }
@@ -202,6 +281,7 @@ function App() {
     localStorage.removeItem("fitnessPlannerToken");
     localStorage.removeItem("fitnessPlannerUsername");
     setWorkouts([]);
+    setGoals([]);
     setSession(null);
     setActivePage("Dashboard");
   }
@@ -312,10 +392,10 @@ function App() {
           <>
             <section className="welcome">
               <div>
-                <h2>Welcome to looksmaxxing brother!</h2>
+                <h2>Welcome to Fit-maxxing brother!</h2>
                 <h2 className="muted-heading">Ascend without destroying your bones!</h2>
                 <p>
-                  Suunnittele treenisi ja seuraa kehitystäsi
+                  Suunnittele treenisi ja aseta omat tavoitteesi
                   yhdessä paikassa.
                 </p>
                 <button
@@ -338,26 +418,112 @@ function App() {
                 <h2>{completed}</h2>
                 <span>hyvää työtä!</span>
               </div>
-              <div className="stat-card">
-                <p>Edistyminen</p>
-                <h2>
-                  {workouts.length
-                    ? Math.round((completed / workouts.length) * 100)
-                    : 0}%
-                </h2>
-                <div className="progress">
-                  <div
-                    className="progress-fill"
-                    style={{
-                      width: `${
-                        workouts.length
-                          ? (completed / workouts.length) * 100
-                          : 0
-                      }%`,
-                    }}
-                  />
+            </section>
+
+            <section className="section-card">
+              <div className="section-heading">
+                <div>
+                  <p className="green-text">OMA SUUNNITELMA</p>
+                  <h2>Tavoitteet</h2>
                 </div>
               </div>
+              {session ? (
+                <>
+                  <form className="goal-form" onSubmit={addGoal}>
+                    <label>
+                      Tavoitteen tyyppi
+                      <select
+                        value={newGoal.type}
+                        onChange={(e) =>
+                          setNewGoal((current) => ({ ...current, type: e.target.value }))
+                        }
+                      >
+                        {goalPresets.map((preset) => (
+                          <option key={preset.type} value={preset.type}>
+                            {preset.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Tavoite ({goalPresets.find((preset) => preset.type === newGoal.type).unit})
+                      <input
+                        type="number"
+                        min="0.01"
+                        step="any"
+                        required
+                        value={newGoal.targetValue}
+                        onChange={(e) =>
+                          setNewGoal((current) => ({ ...current, targetValue: e.target.value }))
+                        }
+                      />
+                    </label>
+                    <label>
+                      Tavoitepäivä (valinnainen)
+                      <input
+                        type="date"
+                        value={newGoal.targetDate}
+                        onChange={(e) =>
+                          setNewGoal((current) => ({ ...current, targetDate: e.target.value }))
+                        }
+                      />
+                    </label>
+                    <button className="primary-button" type="submit">
+                      + Lisää tavoite
+                    </button>
+                  </form>
+                  {goals.length === 0 ? (
+                    <p className="description">Aseta ensimmäinen tavoitteesi yllä.</p>
+                  ) : (
+                    <div className="goal-grid">
+                      {goals.map((goal) => {
+                        const preset = goalPresets.find((item) => item.type === goal.type);
+                        return (
+                          <article className="goal-card" key={goal.id}>
+                            <div>
+                              <p className="green-text">{preset?.label || goal.type}</p>
+                              <h3>
+                                {Number(goal.target_value)} {preset?.unit || ""}
+                              </h3>
+                              {goal.target_date && (
+                                <p className="description">
+                                  Tavoitepäivä: {String(goal.target_date).slice(0, 10)}
+                                </p>
+                              )}
+                            </div>
+                            <div className="goal-actions">
+                              <button
+                                className={`done-button ${goal.achieved_at ? "completed" : ""}`}
+                                type="button"
+                                onClick={() => toggleGoal(goal)}
+                              >
+                                {goal.achieved_at ? "Saavutettu" : "Merkitse saavutetuksi"}
+                              </button>
+                              <button
+                                className="delete-button"
+                                type="button"
+                                onClick={() => deleteGoal(goal.id)}
+                                aria-label={`Poista tavoite ${preset?.label || goal.type}`}
+                              >
+                                Poista
+                              </button>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div>
+                  <p className="description">
+                    Kirjaudu sisään lisätäksesi ja tallentaaksesi tavoitteesi tilillesi.
+                  </p>
+                  <button className="primary-button" onClick={() => setActivePage("LogIn")}>
+                    Kirjaudu sisään
+                  </button>
+                </div>
+              )}
             </section>
 
             <WorkoutList
@@ -422,7 +588,7 @@ function App() {
             <section className="section-card">
               <h2>Lisää uusi treeni</h2>
               <p className="description">
-                Luo oma treenisuunnitelma.
+                Tai tee omasi.
               </p>
               <form className="add-form" onSubmit={addWorkout}>
                 <input
@@ -447,30 +613,8 @@ function App() {
 
         {activePage === "Historia" && (
           <section className="section-card">
-            <h2>Oma edistyminen</h2>
-            <p className="description">
-              Seuraa treeniesi suorittamista.
-            </p>
-            <div className="progress-number">
-              {workouts.length
-                ? Math.round((completed / workouts.length) * 100)
-                : 0}%
-            </div>
-            <div className="progress large-progress">
-              <div
-                className="progress-fill"
-                style={{
-                  width: `${
-                    workouts.length
-                      ? (completed / workouts.length) * 100
-                      : 0
-                  }%`,
-                }}
-              />
-            </div>
-            <p>
-              Olet suorittanut {completed} / {workouts.length} treeniä.
-            </p>
+            <h2>Treenihistoria</h2>
+            <p className="description">Suoritetut treenisi.</p>
             <div className="workout-list workout-card-grid history-list">
               {completedHistory.length === 0 ? (
                 <p className="description">Suoritettuja treenejä ei vielä ole.</p>

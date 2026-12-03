@@ -16,8 +16,21 @@ router.get('/', async (req, res, next) => {
 
 router.post('/', async (req, res, next) => {
   const { type, targetValue, targetDate = null } = req.body;
-  if (!['weight', 'lift', 'workouts_per_week'].includes(type) || targetValue === undefined) {
-    return res.status(400).json({ error: 'Valid type and targetValue are required' });
+  const validTargetDate = targetDate === null || (
+    typeof targetDate === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(targetDate) &&
+    !Number.isNaN(Date.parse(`${targetDate}T00:00:00Z`)) &&
+    new Date(`${targetDate}T00:00:00Z`).toISOString().slice(0, 10) === targetDate
+  );
+  if (
+    !['weight', 'lift', 'workouts_per_week'].includes(type) ||
+    !Number.isFinite(Number(targetValue)) ||
+    Number(targetValue) <= 0 ||
+    !validTargetDate
+  ) {
+    return res.status(400).json({
+      error: 'A valid type, positive targetValue, and valid targetDate are required',
+    });
   }
 
   try {
