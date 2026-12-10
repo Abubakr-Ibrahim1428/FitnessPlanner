@@ -129,8 +129,16 @@
   align-items: center;
   gap: 10px;
   margin-left: auto;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
   color: var(--text-h);
+  background: var(--bg);
   font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+  transition: color 0.2s, box-shadow 0.2s, transform 0.2s;
 }
 
 .sidebar-bottom p {
@@ -138,15 +146,14 @@
   font-size: 12px;
 }
 
-.avatar {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: 12px;
-  color: white;
-  background: var(--accent);
-  box-shadow: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
+.sidebar-bottom:hover {
+  color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.sidebar-bottom.active {
+  color: var(--accent);
+  box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
 }
 
 .main {

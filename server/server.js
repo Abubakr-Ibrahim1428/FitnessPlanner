@@ -45,6 +45,24 @@ if (require.main === module) {
         );
         console.log('Database migration applied: workouts.completed');
       }
+      for (const [column, definition] of [
+        ['nickname', 'VARCHAR(40) NULL'],
+        ['bio', 'VARCHAR(240) NULL'],
+        ['avatar_color', "VARCHAR(16) NOT NULL DEFAULT 'ocean'"],
+      ]) {
+        const [profileColumns] = await db.query(
+          `SELECT 1
+           FROM information_schema.columns
+           WHERE table_schema = DATABASE()
+             AND table_name = 'users'
+             AND column_name = ?`,
+          [column]
+        );
+        if (!profileColumns.length) {
+          await db.query(`ALTER TABLE users ADD COLUMN ${column} ${definition}`);
+          console.log(`Database migration applied: users.${column}`);
+        }
+      }
       await db.query('SELECT 1');
       console.log('Database connection ready');
     } catch (err) {

@@ -3,8 +3,13 @@ import "./App.css";
 import Settings from "./settings.jsx";
 import LogIn from "./LogIn.jsx";
 import SignUp from "./SignUp.jsx";
+import ProfileView, { ProfileAvatar } from "./profileview.jsx";
 import AccountManagement from "./accountmanagement.jsx";
-import { deleteAccount } from "../services/authService";
+import {
+  deleteAccount,
+  getProfile,
+  updateProfile,
+} from "../services/authService";
 import {
   createWorkout,
   getWorkouts,
@@ -79,6 +84,14 @@ function App() {
     return token && username ? { token, username } : null;
   });
   const [accountError, setAccountError] = useState("");
+  const [profile, setProfile] = useState({
+    nickname: "",
+    bio: "",
+    avatarColor: "ocean",
+  });
+  const [profileLoadedToken, setProfileLoadedToken] = useState(null);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState("");
   const [workouts, setWorkouts] = useState([]);
   const [goals, setGoals] = useState([]);
   const [dataError, setDataError] = useState("");
@@ -105,6 +118,16 @@ function App() {
     if (!session) return undefined;
 
     let active = true;
+    getProfile(session.token)
+      .then((data) => {
+        if (active) setProfile(data);
+      })
+      .catch((err) => {
+        if (active) setProfileError(err.message);
+      })
+      .finally(() => {
+        if (active) setProfileLoadedToken(session.token);
+      });
     getWorkouts(session.token)
       .then((data) => {
         if (active) setWorkouts(data);
@@ -269,10 +292,12 @@ function App() {
 
   const completed = workouts.filter((workout) => workout.completed).length;
   const completedHistory = workouts.filter((workout) => workout.completed);
+  const profileLoading = Boolean(session && profileLoadedToken !== session.token);
 
   function handleLoggedIn(data) {
     localStorage.setItem("fitnessPlannerToken", data.token);
     localStorage.setItem("fitnessPlannerUsername", data.username);
+    setProfileError("");
     setSession({ token: data.token, username: data.username });
     setActivePage("Dashboard");
   }
@@ -282,8 +307,30 @@ function App() {
     localStorage.removeItem("fitnessPlannerUsername");
     setWorkouts([]);
     setGoals([]);
+    setProfile({ nickname: "", bio: "", avatarColor: "ocean" });
+    setProfileLoadedToken(null);
+    setProfileError("");
     setSession(null);
     setActivePage("Dashboard");
+  }
+
+  function handleProfileChange(field, value) {
+    setProfile((current) => ({ ...current, [field]: value }));
+  }
+
+  async function handleProfileSave(nextProfile) {
+    setProfileSaving(true);
+    setProfileError("");
+    try {
+      const savedProfile = await updateProfile(session.token, nextProfile);
+      setProfile(savedProfile);
+      return true;
+    } catch (err) {
+      setProfileError(err.message);
+      return false;
+    } finally {
+      setProfileSaving(false);
+    }
   }
 
   async function handleDeleteAccount() {
@@ -339,13 +386,17 @@ function App() {
           </button>
         ))}
 
-        <div className="sidebar-bottom">
-          <div className="avatar">N</div>
+        <button
+          type="button"
+          className={`sidebar-bottom ${activePage === "Oma profiili" ? "active" : ""}`}
+          onClick={() => setActivePage("Oma profiili")}
+        >
+          <ProfileAvatar color={profile.avatarColor} size="small" />
           <div>
-            <strong>Oma profiili</strong>
-            <p>Fitness-jäsen</p>
+            <strong>{profile.nickname || session?.username || "Oma profiili"}</strong>
+            <p>{session ? "Oma profiili" : "Fitness-jäsen"}</p>
           </div>
-        </div>
+        </button>
       </aside>
 
       <main className="main">
@@ -359,6 +410,32 @@ function App() {
 
         {activePage === "SignUp" && (
           <SignUp onLogIn={() => setActivePage("LogIn")} />
+        )}
+
+        {activePage === "Oma profiili" && (
+          session ? (
+            <ProfileView
+              profile={profile}
+              username={session.username}
+              loading={profileLoading}
+              saving={profileSaving}
+              error={profileError}
+              onProfileChange={handleProfileChange}
+              onSave={handleProfileSave}
+            />
+          ) : (
+            <section className="section-card">
+              <p className="green-text">OMA PROFIILI</p>
+              <h2>Kirjaudu sisään</h2>
+              <p className="description">
+                Kirjaudu sisään muokataksesi ja tallentaaksesi profiilisi.
+              </p>
+              <LogIn
+                onSignUp={() => setActivePage("SignUp")}
+                onLoggedIn={handleLoggedIn}
+              />
+            </section>
+          )
         )}
 
         {activePage === "Tili" && (

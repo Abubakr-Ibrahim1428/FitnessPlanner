@@ -6,6 +6,7 @@ const db = require('../db');
 const { authLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
+const avatarColors = ['ocean', 'forest', 'sunset', 'berry', 'violet'];
 
 router.post('/signup', authLimiter, async (req, res) => {
   const username = typeof req.body.username === 'string' ? req.body.username.trim() : '';
@@ -65,6 +66,59 @@ router.post('/login', authLimiter, async (req, res) => {
       { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     );
     res.json({ token, username: user.display_name });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.get('/profile', require('../middleware/auth'), async (req, res) => {
+  try {
+    const [[profile]] = await db.query(
+      'SELECT nickname, bio, avatar_color AS avatarColor FROM users WHERE id = ?',
+      [req.user.id]
+    );
+    if (!profile) {
+      return res.status(404).json({ message: 'Account not found' });
+    }
+    res.json({
+      nickname: profile.nickname || '',
+      bio: profile.bio || '',
+      avatarColor: profile.avatarColor || 'ocean',
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.put('/profile', require('../middleware/auth'), async (req, res) => {
+  const nickname = typeof req.body.nickname === 'string' ? req.body.nickname.trim() : null;
+  const bio = typeof req.body.bio === 'string' ? req.body.bio.trim() : null;
+  const avatarColor = req.body.avatarColor;
+
+  if (
+    nickname === null ||
+    bio === null ||
+    nickname.length > 40 ||
+    bio.length > 240 ||
+    !avatarColors.includes(avatarColor)
+  ) {
+    return res.status(400).json({ message: 'Invalid profile details' });
+  }
+
+  try {
+    const [result] = await db.query(
+      'UPDATE users SET nickname = ?, bio = ?, avatar_color = ? WHERE id = ?',
+      [nickname || null, bio, avatarColor, req.user.id]
+    );
+    if (!result.affectedRows) {
+      const [[user]] = await db.query('SELECT id FROM users WHERE id = ?', [req.user.id]);
+      if (!user) {
+        return res.status(404).json({ message: 'Account not found' });
+      }
+    }
+    res.json({ nickname, bio, avatarColor });
   } catch (err) {
     console.error(err);
     res.status(500).json({ message: 'Server error' });

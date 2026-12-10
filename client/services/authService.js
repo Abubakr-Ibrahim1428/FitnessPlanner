@@ -29,3 +29,20 @@ export function deleteAccount(token) {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
+
+export function getProfile(token) {
+  return request('/auth/profile', {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+}
+
+export function updateProfile(token, profile) {
+  return request('/auth/profile', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(profile),
+  });
+}
